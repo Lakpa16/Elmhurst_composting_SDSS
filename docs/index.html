@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elmhurst Smart Composting | Spatial Decision Support System</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="./leaflet.css">
+  <style>
+    :root{--ink:#16323d;--muted:#637b83;--teal:#147d77;--teal-dark:#0a5b58;--bg:#f1f5f5;--surface:#fff;--line:#e0e8e8;--shadow:0 8px 26px rgba(20,44,49,.065)}
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+    header{background:#103f48;color:white;padding:17px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    header h1{font-size:21px;letter-spacing:-.35px;margin:0 0 5px} header p{font-size:12px;margin:0;color:#b8d8d8} .brand{font-weight:700;font-size:11px;letter-spacing:1.3px;color:#b9e7d6;text-transform:uppercase}
+    .header-mark{border:1px solid #57989a;border-radius:20px;padding:7px 12px;font-size:12px;color:#daf9ea}
+    .shell{display:grid;grid-template-columns:minmax(310px,345px) minmax(380px,1fr);gap:16px;padding:16px;max-width:1700px;margin:auto}
+    .sidebar{display:flex;flex-direction:column;gap:14px}.card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);padding:17px}
+    h2{font-size:14px;margin:0 0 13px} .kicker{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#628b8a;font-weight:700;margin-bottom:7px}
+    label{font-size:12px;color:#35515a;font-weight:bold}select{width:100%;padding:11px;background:white;color:var(--ink);border:1px solid #cbd9dc;border-radius:8px;margin-top:7px;font-size:14px}
+    .desc{font-size:12px;color:var(--muted);line-height:1.45;margin:9px 0 0} .weight{display:grid;grid-template-columns:1fr 56px;gap:4px 7px;align-items:center;margin:11px 0}
+    .weight label{font-size:12px}.weight b{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:#1a6664}.weight input{grid-column:1/-1;accent-color:var(--teal);width:100%;margin:2px 0}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px}.smallbtn{border:1px solid #b6d5d3;background:white;color:var(--teal-dark);border-radius:7px;padding:8px 10px;font-size:11px;cursor:pointer;font-weight:bold}
+    .statgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{background:#eff6f5;border-radius:10px;padding:12px 9px}.stat strong{display:block;font-size:22px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}.stat span{font-size:10px;color:var(--muted)}
+    .main{min-width:0;display:flex;flex-direction:column;gap:14px}.mapwrap{background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:var(--shadow)}.mapheader{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 17px}.mapheader h2{margin:0}.switch{display:flex;align-items:center;gap:7px;font-size:12px;color:#304951}.switch input{accent-color:var(--teal)}#map{height:510px;background:#e6efee}.mapbottom{padding:11px 16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+    .legend{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.swatch{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:4px;border:1px solid #7779}.scoreline{display:flex;gap:10px;justify-content:space-between;align-items:center}
+    .tablewrap{overflow:auto;max-height:342px}table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;background:#f2f7f6;color:#58767c;position:sticky;top:0}th,td{padding:10px 9px;border-bottom:1px solid #edf1f1}td:last-child,th:last-child{text-align:right}tr:hover{background:#f1f8f6;cursor:pointer}td strong{color:#236d67} .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px}
+    .bar{display:flex;align-items:center;gap:10px;margin:10px 0}.barname{font-size:12px;width:100px;flex-shrink:0}.bartrack{height:11px;flex:1;background:#edf3f2;border-radius:10px;overflow:hidden}.barfill{height:100%;background:#24867b;border-radius:10px}.barval{width:45px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+    .alert{padding:10px;border-radius:8px;background:#fff3e1;color:#7b520c;font-size:12px;line-height:1.45;margin-top:12px;display:none}.foot{max-width:1700px;margin:0 auto;padding:0 18px 18px;font-size:11px;color:#688087}
+    @media(max-width:950px){.shell{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar>.card:first-child{grid-column:1/-1}#map{height:470px}}
+    @media(max-width:600px){header{padding:17px}header h1{font-size:18px}.shell{padding:9px;gap:9px}.sidebar{display:flex}.two{grid-template-columns:1fr}#map{height:430px}.statgrid{gap:5px}}
+  </style>
+</head>
+<body>
+<header>
+  <div><div class="brand">Geospatial decision support system · GTECH 732</div><h1>Elmhurst Smart Composting</h1><p>Stakeholder-sensitive site suitability · Elmhurst, Queens, New York</p></div>
+  <div class="header-mark">GIS screening · Not approved installation sites</div>
+</header>
+<div class="shell">
+  <aside class="sidebar">
+    <section class="card">
+      <div class="kicker">Decision scenario</div><h2>Compare stakeholder priorities</h2>
+      <label for="scenario">Selected scenario</label>
+      <select id="scenario"><option value="Balanced">Balanced</option><option value="Resident Access">Resident Access</option><option value="Operations Curb">Operations Curb</option><option value="Custom">Custom weights</option></select>
+      <p id="scenario-desc" class="desc">Equal emphasis on residential, transit, commercial, food-business, and parking criteria.</p>
+    </section>
+    <section class="card">
+      <div class="row"><h2 style="margin:0">Criteria weights</h2><button class="smallbtn" id="reset">Restore preset</button></div>
+      <p class="desc">Move any slider. Weights are automatically normalized to sum to 100%, and all candidate scores are recalculated.</p>
+      <div id="sliders"></div>
+      <div class="row" style="border-top:1px solid var(--line);padding-top:11px;margin-top:8px"><label>Total normalized weight</label><strong id="weight-sum">100.0%</strong></div>
+    </section>
+    <section class="card">
+      <div class="kicker">Verified analytical inputs</div><div class="statgrid">
+        <div class="stat"><strong id="count">—</strong><span>Valid locations</span></div>
+        <div class="stat"><strong>3</strong><span>Stakeholder presets</span></div>
+        <div class="stat"><strong>16</strong><span>Excluded records / scenario</span></div>
+      </div>
+      <p class="desc">1,147 original candidate locations; 16 lacked complete criterion data and were not scored. This is a suitability screening, not an installation plan.</p>
+      <div id="error" class="alert"></div>
+    </section>
+  </aside>
+  <main class="main">
+    <section class="mapwrap">
+      <div class="mapheader"><div><div class="kicker">Interactive map</div><h2 id="map-title">Balanced suitability</h2></div><label class="switch"><input id="toponly" type="checkbox"> Show top 25 only</label></div>
+      <div id="map" role="application" aria-label="Interactive suitability map of Elmhurst"></div>
+      <div class="mapbottom"><div class="legend" id="legend"><span>Suitability: </span></div><span>Class breaks adjust to current scenario · Click a point for details</span></div>
+    </section>
+    <div class="two">
+      <section class="card"><div class="row"><div><div class="kicker">Ranked priority candidates</div><h2>Top 10 locations</h2></div><span style="font-size:11px;color:var(--muted)">Click row to locate</span></div><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Candidate ID</th><th>Score</th></tr></thead><tbody id="ranking"><tr><td colspan="3">Loading candidate data…</td></tr></tbody></table></div></section>
+      <section class="card"><div class="kicker">Policy trade-off</div><h2>Scenario summary</h2><p class="desc">Mean suitability among the same 1,131 complete-data candidates under each preset.</p><div id="comparison"></div><p class="desc" id="current-summary"></p><p class="desc">Scores compare decision preferences; they do not establish regulatory compliance, actual bin demand, or the optimal number of bins.</p></section>
+    </div>
+  </main>
+</div>
+<div class="foot">Data: Elmhurst Smart Composting SDSS candidate metrics; spatial screening in QGIS, scoring in DuckDB and transfer through PostGIS/GeoPackage. Public OpenStreetMap tiles © OpenStreetMap contributors. CRS: WGS 84 (EPSG:4326) for web display. Prepared for academic use, December 2026.</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+'use strict';
+const fields=['score_residential','score_transit','score_commercial','score_food','score_parking'];
+const labels=['Residential demand','Transit accessibility','Commercial demand','Food-business access','Parking / curb'];
+const PRESETS={
+  'Balanced':[.2,.2,.2,.2,.2],
+  'Resident Access':[.4,.2,.1,.2,.1],
+  'Operations Curb':[.15,.25,.1,.1,.4]
+};
+const descriptions={
+ 'Balanced':'Equal emphasis across all five screening criteria.',
+ 'Resident Access':'Residential demand receives the highest weight (40%).',
+ 'Operations Curb':'Parking/curb receives the highest weight (40%).',
+ 'Custom':'User-defined weights; normalized automatically to 100%.'
+};
+const colors=['#d53e4f','#f58d4e','#fee08b','#91cf60','#1a9850'];
+let candidates=[], currentWeights=[...PRESETS.Balanced], map, pointLayer, mapMarkers=new Map(), dataReady=false;
+const el=id=>document.getElementById(id);
+const fmt=n=>Number(n).toFixed(4);
+function normalize(v){const arr=v.map(x=>Math.max(0,Number(x)||0)),sum=arr.reduce((a,b)=>a+b,0);return sum>0?arr.map(x=>x/sum):[.2,.2,.2,.2,.2];}
+function score(c,w){return c.values.reduce((s,v,i)=>s+v*w[i],0);}
+function compute(w){return candidates.map(c=>({...c,score:score(c,w)})).sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id));}
+function buildSliders(){el('sliders').innerHTML='';fields.forEach((f,i)=>{const wrap=document.createElement('div');wrap.className='weight';wrap.innerHTML=`<label for="w${i}">${labels[i]}</label><b id="wlabel${i}"></b><input id="w${i}" type="range" min="0" max="100" step="1" aria-label="${labels[i]} weight">`;el('sliders').appendChild(wrap);el(`w${i}`).addEventListener('input',()=>{let raw=fields.map((_,j)=>Number(el(`w${j}`).value));currentWeights=normalize(raw);el('scenario').value='Custom';refreshWeights(false);updateAll();});});refreshWeights(true);}
+function refreshWeights(resetSlider){fields.forEach((_,i)=>{if(resetSlider)el(`w${i}`).value=Math.round(currentWeights[i]*100);el(`wlabel${i}`).textContent=(currentWeights[i]*100).toFixed(1)+'%';});el('weight-sum').textContent=(currentWeights.reduce((a,b)=>a+b,0)*100).toFixed(1)+'%';el('scenario-desc').textContent=descriptions[el('scenario').value];}
+function setPreset(s){currentWeights=[...(PRESETS[s]||PRESETS.Balanced)];el('scenario').value=s;refreshWeights(true);updateAll();}
+function prepareFeatures(g){if(!g || !Array.isArray(g.features))throw new Error('GeoJSON must be a FeatureCollection.');
+ const grouped=new Map();for(const f of g.features){let p=f.properties||{}, id=String(p.candidate_id||'').trim(), co=f.geometry?.coordinates;if(!id||!Array.isArray(co)||co.length<2)continue;if(fields.some(k=>p[k]===null||p[k]===undefined||!Number.isFinite(Number(p[k]))))continue;if(!grouped.has(id))grouped.set(id,{id,lat:Number(co[1]),lng:Number(co[0]),values:fields.map(k=>Number(p[k]))});}
+ const c=[...grouped.values()].filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lng));if(!c.length)throw new Error('No valid candidate geometries or score fields were found in the GeoJSON.');return c;}
+function initMap(){if(!window.L)throw new Error('Leaflet library could not load. Check internet access from Firefox or OSGeoLive.');map=L.map('map',{preferCanvas:false,zoomControl:true}).setView([40.740,-73.880],14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);pointLayer=L.layerGroup().addTo(map);}
+function suitabilityColor(v,min,max){let i=Math.min(4,Math.floor(((v-min)/(max-min||1))*5));return colors[Math.max(0,i)];}
+function updateAll(){if(!dataReady)return;const sorted=compute(currentWeights),min=Math.min(...sorted.map(x=>x.score)),max=Math.max(...sorted.map(x=>x.score));
+ const onlyTop=el('toponly').checked,plot=onlyTop?sorted.slice(0,25):sorted;
+ pointLayer.clearLayers();mapMarkers.clear();let bounds=[];
+ for(let i=0;i<plot.length;i++){const x=plot[i],rank=i+1,color=suitabilityColor(x.score,min,max);const m=L.circleMarker([x.lat,x.lng],{radius:rank<=25?6:4,color:'#30444a',weight:.65,fillColor:color,fillOpacity:.82});m.bindPopup(`<b>Candidate ${escapeHtml(x.id)}</b><br>Current rank: ${rank} / ${sorted.length}<br>Suitability score: ${fmt(x.score)}<br>Scenario: ${escapeHtml(el('scenario').value)}`);m.addTo(pointLayer);mapMarkers.set(x.id,m);bounds.push([x.lat,x.lng]);}
+ el('ranking').innerHTML=sorted.slice(0,10).map((x,i)=>`<tr data-id="${escapeHtml(x.id)}"><td><strong>#${i+1}</strong></td><td>${escapeHtml(x.id)}</td><td>${fmt(x.score)}</td></tr>`).join('');
+ [...el('ranking').querySelectorAll('tr')].forEach(tr=>tr.onclick=()=>{let m=mapMarkers.get(tr.dataset.id);if(!m){el('toponly').checked=false;updateAll();m=mapMarkers.get(tr.dataset.id);}if(m){const ll=m.getLatLng();map.setView(ll,17);m.openPopup();}});
+ el('legend').innerHTML='<span>Low</span>'+colors.map((c,i)=>`<span title="${(min+(max-min)*i/5).toFixed(3)}–${(min+(max-min)*(i+1)/5).toFixed(3)}"><i class="swatch" style="background:${c}"></i></span>`).join('')+'<span>High</span>';
+ el('map-title').textContent=(el('scenario').value==='Custom'?'Custom weights':el('scenario').value)+' · Suitability';
+ const mean=sorted.reduce((s,x)=>s+x.score,0)/sorted.length;el('current-summary').textContent=`Current mean suitability: ${fmt(mean)}. Highest candidate: ${sorted[0]?.id || '—'} (${fmt(sorted[0]?.score||0)}).`;
+ const means=Object.entries(PRESETS).map(([name,weights])=>({name,mean:candidates.reduce((s,c)=>s+score(c,weights),0)/candidates.length}));el('comparison').innerHTML=means.map(x=>`<div class="bar"><div class="barname">${x.name}</div><div class="bartrack"><div class="barfill" style="width:${(x.mean*100).toFixed(2)}%"></div></div><div class="barval">${x.mean.toFixed(3)}</div></div>`).join('');
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function start(){buildSliders();el('scenario').addEventListener('change',()=>{const s=el('scenario').value;if(s!=='Custom')setPreset(s);else{refreshWeights(false);updateAll();}});el('reset').addEventListener('click',()=>setPreset('Balanced'));el('toponly').addEventListener('change',updateAll);
+ try{initMap();const r=await fetch('./data/candidate_suitability_all.geojson');if(!r.ok)throw new Error(`Data file unavailable (HTTP ${r.status}). Make sure candidate_suitability_all.geojson is in docs/data/ and open the dashboard through a local web server.`);candidates=prepareFeatures(await r.json());dataReady=true;el('count').textContent=candidates.length.toLocaleString();updateAll();map.fitBounds(L.latLngBounds(candidates.map(x=>[x.lat,x.lng])),{padding:[25,25]});}
+ catch(e){const a=el('error');a.style.display='block';a.textContent=e.message;el('ranking').innerHTML=`<tr><td colspan="3">${escapeHtml(e.message)}</td></tr>`;console.error(e);}}
+start();
+</script>
+</body>
+</html>
